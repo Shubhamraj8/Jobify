@@ -14,9 +14,9 @@ export const getUserProfile = TryCatch(async (req, res, next) => {
     const { userId } = req.params;
 
     const users = await sql`
-            SELECT u.user_id, u.name, u.email, u.phone_number, u.role, u.bio, u.resume,
+            SELECT u.user_id, u.name, u.email, u.phone_number, u.user_role AS role, u.bio, u.resume,
              u.resume_public_id, u.profile_pic, u.profile_pic_public_id, u.subscription,
-             ARRAY_AGG(s.skill_name) FILTER (WHERE s.skill_name IS NOT NULL) AS skills
+             ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL) AS skills
              FROM users u LEFT JOIN user_skills us ON u.user_id = us.user_id
              LEFT JOIN skills s ON us.skill_id = s.skill_id
              WHERE u.user_id = ${userId}
@@ -79,7 +79,7 @@ export const updateProfilePic = TryCatch(async (req: AuthenticatedRequest, res) 
 
     const { data: uploadResult } = await axios.post<{
         url: string;
-        publicId: string;
+        public_id: string;
     }>(`${process.env.UPLOAD_SERVICE}/api/utils/upload`,
         {
             buffer: fileBuffer.content,
@@ -88,7 +88,7 @@ export const updateProfilePic = TryCatch(async (req: AuthenticatedRequest, res) 
     );
     const [updatedUser] = await sql`
     UPDATE  users SET profile_pic = ${uploadResult.url}, profile_pic_public_id = 
-    ${uploadResult.publicId} WHERE user_id = ${user.user_id}
+    ${uploadResult.public_id} WHERE user_id = ${user.user_id}
     RETURNING user_id, name, profile_pic
     `;
 
@@ -119,7 +119,7 @@ export const updateResume = TryCatch(async (req: AuthenticatedRequest, res) => {
 
     const { data: uploadResult } = await axios.post<{
         url: string;
-        publicId: string;
+        public_id: string;
     }>(`${process.env.UPLOAD_SERVICE}/api/utils/upload`,
         {
             buffer: fileBuffer.content,
@@ -128,7 +128,7 @@ export const updateResume = TryCatch(async (req: AuthenticatedRequest, res) => {
     );
     const [updatedUser] = await sql`
     UPDATE  users SET resume = ${uploadResult.url}, resume_public_id = 
-    ${uploadResult.publicId} WHERE user_id = ${user.user_id}
+    ${uploadResult.public_id} WHERE user_id = ${user.user_id}
     RETURNING user_id, name, resume
     `;
 
@@ -212,4 +212,57 @@ export const deleteSkillFromUser = TryCatch(async (req: AuthenticatedRequest, re
     res.json({
         message: `Skill ${skillName.trim()} is deleted successfully`,
     })
+})
+
+export const applyForJob = TryCatch(async (req: AuthenticatedRequest, res) => {
+    const user = req.user;
+    if (!user) {
+        throw new ErrorHandler(401, "Authentication required");
+    }
+    if (user.role !== "jobseeker") {
+        throw new ErrorHandler(403, "Forbidden: Only job seekers can apply");
+    }
+    if (!user.resume) {
+        throw new ErrorHandler(400, "You need to add a resume to your profile to apply for this job");
+    }
+
+    const { job_id } = req.body || {};
+    if (!job_id) {
+        throw new ErrorHandler(400, "Job id is required");
+    }
+
+    const [job] = await sql`SELECT is_active FROM jobs WHERE job_id = ${job_id}`;
+    if (!job) {
+        throw new ErrorHandler(404, "Job not found");
+    }
+    if (!job.is_active) {
+        throw new ErrorHandler(400, "Job is not active");
+    }
+
+    const isSubscribed = !!user.subscription && new Date(user.subscription) > new Date();
+
+    const [application] = await sql`
+    INSERT INTO applications (job_id, applicant_id, applicant_email, resume, subscribed)
+    VALUES (${job_id}, ${user.user_id}, ${user.email}, ${user.resume}, ${isSubscribed})
+    ON CONFLICT (job_id, applicant_id) DO NOTHING RETURNING *
+    `;
+    if (!application) {
+        throw new ErrorHandler(409, "You have already applied for this job");
+    }
+
+    res.status(201).json({
+        message: "Applied for job successfully",
+        application,
+    })
+})
+
+export const getMyApplications = TryCatch(async (req: AuthenticatedRequest, res) => {
+    const applications = await sql`
+    SELECT a.*, j.title AS job_title, j.salary AS job_salary, j.location AS job_location
+    FROM applications a JOIN jobs j ON a.job_id = j.job_id
+    WHERE a.applicant_id = ${req.user?.user_id}
+    ORDER BY a.applied_at DESC
+    `;
+
+    res.json(applications);
 })

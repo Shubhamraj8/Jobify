@@ -6,7 +6,7 @@ interface User{
     name: string;
     email: string;
     phone_number: string;
-    role: "job_seeker" | "recruiter";
+    role: "jobseeker" | "recruiter";
     bio: string | null;
     resume: string | null;
     resume_public_id: string | null;
@@ -42,9 +42,9 @@ export const isAuth = async(req: AuthenticatedRequest, res: Response, next: Next
             return;
         }
         const users = await sql`
-        SELECT u.user_id, u.name, u.email, u.phone_number, u.role, u.bio, u.resume,
+        SELECT u.user_id, u.name, u.email, u.phone_number, u.user_role AS role, u.bio, u.resume,
          u.resume_public_id, u.profile_pic, u.profile_pic_public_id, u.subscription,
-         ARRAY_AGG(s.skill_name) FILTER (WHERE s.skill_name IS NOT NULL) AS skills
+         ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL) AS skills
          FROM users u LEFT JOIN user_skills us ON u.user_id = us.user_id
          LEFT JOIN skills s ON us.skill_id = s.skill_id
          WHERE u.user_id = ${decodedPayload.id}
