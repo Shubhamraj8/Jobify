@@ -1,166 +1,218 @@
-# 🚀 Jobify
-> *Early-stage prototype for a scalable recruitment and job-seeking platform built with a microservices architecture.*
+# Jobify
 
----
+A job portal for job seekers and recruiters, built with microservices. Search roles, apply with one saved resume, and get an email when a recruiter updates your application.
 
-## 🚧 Project Status
+**Next.js · Node.js · TypeScript · PostgreSQL · Kafka · Redis · Gemini**
 
-**Current Phase: Backend Development**  
-This project is actively being built! Functional core services are in place, but the frontend and user-facing features are still in the works.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+  <img alt="Jobify home page with a job search bar and the latest roles" src="docs/screenshots/home.png">
+</picture>
 
-> **Status:** `Prototype / Experimental`  
-> **Progress:** `~40% Complete`
+[Features](#features) | [Architecture](#architecture) | [Getting started](#getting-started) | [Environment variables](#environment-variables) | [API](#api) | [Roadmap](#roadmap)
 
----
+## Features
 
-## 📖 Overview
+### Search and apply
 
-**Jobify** aims to solve the complexity of modern recruitment by providing a modular, scalable platform designed for:
+Jobs are grouped by company. Search by title and city, filter by job type and work location, and apply in one click. Anyone can browse without an account.
 
-- 👨‍💻 **Job Seekers:** Manage profiles, upload resumes, and apply for jobs seamlessly.
-- 🏢 **Recruiters:** Post openings, manage candidates, and streamline the hiring process.
+![Open roles grouped by company, in dark mode](docs/screenshots/jobs.png)
 
-The project utilizes a **Microservices Architecture** to ensure high scalability, fault tolerance, and clear separation of concerns.
+| Job page | Your account |
+|---|---|
+| ![Job description beside salary, location and the Apply button](docs/screenshots/job.png) | ![Profile with the status of each application](docs/screenshots/account.png) |
 
----
+### AI tools
 
-## ⚡ Current Progress
+Two tools powered by Google Gemini, on the home page:
 
-The following backend components are currently implemented and functional:
+- **Resume check** scores a PDF resume for applicant tracking systems and lists what to fix first.
+- **Career guide** takes your skills and suggests roles that fit and what to learn next.
 
-### 🔐 **Auth Service** (`services/auth`)
-- ✅ **User Registration & Login:** Full authentication flow.
-- ✅ **Role-Based Access Control (RBAC):** Distinct roles for **Job Seekers** and **Recruiters**.
-- ✅ **Security:** Secure password hashing with **Bcrypt** & **JWT** authentication.
-- ✅ **Database:** Integrated with **Neon (Serverless PostgreSQL)** for user data.
-- ✅ **Caching:** Integrated with **Redis** for session management.
-- ✅ **Schemas:** Initial database tables (Users, Skills) created.
+![Resume check scoring a resume 92, next to a career guide](docs/screenshots/ai-tools.png)
 
-### 👤 **User Service** (`services/user`)
-- ✅ **Profiles:** View and update profile, profile picture, resume and skills.
-- ✅ **Applications:** Job seekers can apply for jobs and track their applications.
+### For recruiters
 
-### 💼 **Job Service** (`services/job`)
-- ✅ **Companies:** Recruiters can create (up to 3), view and delete companies.
-- ✅ **Jobs:** Post, update, close and search jobs by title and location.
-- ✅ **Applications:** Recruiters can review applications and update their status, which emails the applicant via Kafka.
+Add up to three companies, then post, edit and close jobs. Every applicant is listed in one table with their profile and resume. Marking someone hired or rejected emails them.
 
-### 🛠 **Utils Service** (`services/utils`)
-- ✅ **Shared Utilities:** Common helper endpoints.
-- ✅ **Async Processing:** **Kafka Consumer** for background tasks (e.g., email notifications).
-- ✅ **Media Helper:** Integrated **Cloudinary** for image/resume uploads.
-- ✅ **Email:** Configured **Nodemailer** for transactional emails.
-- ✅ **AI:** Career guide and resume analyser (ATS score) with **Google Gemini**.
+![Applicants table with status filters](docs/screenshots/applicants.png)
 
----
+### On your phone
 
-## 🔮 Planned Features
+<img alt="Job search on a phone" src="docs/screenshots/mobile.png" width="280">
 
-Below is the roadmap for upcoming features:
+Also included: email and password sign-in, password reset by email, profile photos, skills, and light and dark themes.
 
-- [ ] 🖥 **Frontend Application:** Modern, responsive web interface (React/Next.js).
-- [ ] 🔔 **Real-time Notifications:** WebSockets for application updates and messages.
-- [ ] 🔍 **Search & Match:** Advanced filtering and AI-driven candidate matching.
+*Screenshots use sample data.*
 
----
+## Architecture
 
-## 🛠 Tech Stack
+```mermaid
+flowchart LR
+    Web[Next.js web app] --> Auth[auth]
+    Web --> User[user]
+    Web --> Job[job]
+    Web --> Utils[utils]
 
-We use cutting-edge tools to build a robust platform:
-
-| Category | Technology |
-|----------|------------|
-| **Runtime** | ![NodeJS](https://img.shields.io/badge/Node.js-18.x-green) |
-| **Language** | ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue) |
-| **Framework** | ![Express](https://img.shields.io/badge/Express.js-Backend-black) |
-| **Database** | ![Postgres](https://img.shields.io/badge/PostgreSQL-Neon-336791) ![Redis](https://img.shields.io/badge/Redis-Cache-red) |
-| **Messaging** | ![Kafka](https://img.shields.io/badge/Apache_Kafka-Event_Bus-231F20) |
-| **Cloud** | ![Cloudinary](https://img.shields.io/badge/Cloudinary-Media-orange) |
-
----
-
-## 📂 Project Structure
-
-```bash
-Jobify/
-├── frontend/           # 🔜 (Coming Soon) Frontend application
-├── services/
-│   ├── auth/           # 🔐 Authentication & Database handling
-│   ├── user/           # 👤 User profiles & job applications
-│   ├── job/            # 💼 Companies, jobs & application review
-│   └── utils/          # 🛠 Utility service (Email, Uploads, etc.)
+    Auth & User & Job --> DB[(PostgreSQL)]
+    Auth --> Redis[(Redis)]
+    Auth & User & Job -- file uploads --> Utils
+    Auth & Job -- send-mail topic --> Kafka[[Kafka]]
+    Kafka --> Utils
+    Utils --> Cloudinary
+    Utils --> Gmail
+    Utils --> Gemini
 ```
 
----
+Emails are sent through Kafka, so a slow mail server never holds up a request.
 
-## 🏁 Getting Started
+| Folder | Port | What it does |
+|---|---|---|
+| `frontend` | 3000 | Web app |
+| `services/auth` | 5000 | Sign up, sign in, password reset |
+| `services/utils` | 5001 | File uploads, email sending, AI tools |
+| `services/user` | 5002 | Profiles, skills, job applications |
+| `services/job` | 5003 | Companies, jobs, applicant review |
 
-> **Note:** This project is in **active development**. Some setup steps require external infrastructure (DB, Redis, Kafka).
+### Tech stack
 
-### 📋 Prerequisites
-- **Node.js** (v18+ recommended)
-- **npm** or **yarn**
-- **PostgreSQL** Database (e.g., Neon)
-- **Redis** Instance
-- **Apache Kafka** Broker
-- **Cloudinary** Account
+| Area | Tools |
+|---|---|
+| Frontend | Next.js 16, React 19, Tailwind CSS 4 |
+| Backend | Node.js, Express 5, TypeScript |
+| Data | PostgreSQL (Neon), Redis |
+| Messaging | Apache Kafka |
+| External services | Cloudinary, Google Gemini, Gmail SMTP |
 
-### 🚀 Installation & Setup
+## Getting started
 
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/your-username/jobify.git
-    cd jobify
-    ```
+You need Node.js 20.9 or newer, Docker (for Kafka), and accounts for Neon, a Redis host such as Upstash, Cloudinary, Gmail and Google AI Studio.
 
-2.  **Setup Auth Service**
-    ```bash
-    cd services/auth
-    npm install
-    
-    # Create a .env file with:
-    # PORT=...
-    # DB_URL=... (Neon connection)
-    # Redis_url=...
-    
-    npm run dev
-    ```
+**1. Clone the repo**
 
-3.  **Setup Utils Service**
-    ```bash
-    cd ../utils
-    npm install
-    
-    # Create a .env file with:
-    # PORT=...
-    # CLOUD_NAME=...
-    # API_KEY=...
-    # API_SECRET=...
-    
-    npm run dev
-    ```
+```bash
+git clone https://github.com/Shubhamraj8/Jobify.git
+cd Jobify
+```
 
----
+**2. Start Kafka**
 
-## ⚠️ Known Limitations
+```bash
+docker run -d --name kafka -p 9092:9092 apache/kafka:latest
+```
 
-- **No Graphical Interface:** Interaction is currently limited to API endpoints (Postman/cURL).
-- **Service Dependency:** Services require all infrastructure (Kafka, Redis) to be active.
-- **Error Handling:** Basic handling is implemented; complex edge cases are being refined.
+**3. Start the services**
 
----
+Do this for `auth`, `utils`, `job` and `user`, each in its own terminal. Start `auth` first, because it creates the users table.
 
-## 🗺 Roadmap
+```bash
+cd services/auth
+cp .env.example .env    # then fill in the values
+npm run build           # installs packages and compiles
+npm start
+```
 
-| Phase | Goal |
-|-------|------|
-| **Near-term** | Complete User Service & harden Kafka communication. |
-| **Mid-term** | Launch MVP Frontend for basic user flows. |
-| **Long-term** | AI Matching, Analytics & Advanced Search. |
+While developing, use `npm run dev` instead of `npm start` to rebuild on every change.
 
----
+**4. Start the web app**
 
-## 🤝 Contributing
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-Contributions are **welcome**! 
-Since we are in the early stages, please **open an issue** first to discuss your ideas. We'd love to hear your feedback!
+Open http://localhost:3000.
+
+## Environment variables
+
+Each service has a `.env.example` to copy. Names are case-sensitive.
+
+| Variable | Used by | Value |
+|---|---|---|
+| `PORT` | all services | See the port table above |
+| `DB_URL` | auth, user, job | Neon connection string, the same in all three |
+| `JWT_SEC` | auth, user, job | Any long random string, the same in all three |
+| `UPLOAD_SERVICE` | auth, user, job | `http://localhost:5001` |
+| `Kafka_Broker` | auth, job, utils | `localhost:9092` |
+| `Redis_url` | auth | Must start with `redis://` or `rediss://` |
+| `Frontend_Url` | auth | `http://localhost:3000`, used in reset emails |
+| `CLOUD_NAME`, `API_KEY`, `API_SECRET` | utils | From the Cloudinary dashboard |
+| `SMTP_User`, `SMTP_Password` | utils | Gmail address and an [app password](https://myaccount.google.com/apppasswords) |
+| `GEMINI_API_KEY` | utils | From [Google AI Studio](https://aistudio.google.com/apikey) |
+
+The web app needs no configuration when the services use the ports above.
+
+To open resumes from Cloudinary, turn on **Allow delivery of PDF and ZIP files** in its security settings.
+
+## API
+
+Send the token from sign-in as `Authorization: Bearer <token>`.
+
+<details>
+<summary><b>Auth</b> <code>/api/auth</code></summary>
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/register` | Public |
+| POST | `/login` | Public |
+| POST | `/forgot` | Public |
+| POST | `/reset/:token` | Public |
+
+</details>
+
+<details>
+<summary><b>User</b> <code>/api/user</code></summary>
+
+| Method | Path | Access |
+|---|---|---|
+| GET | `/me` | Signed in |
+| GET | `/:userId` | Signed in |
+| PUT | `/update/profile` | Signed in |
+| PUT | `/update/pic` | Signed in |
+| PUT | `/update/resume` | Signed in |
+| POST, DELETE | `/update/skills` | Signed in |
+| POST | `/apply/job` | Job seeker |
+| GET | `/application/all` | Signed in |
+
+</details>
+
+<details>
+<summary><b>Job</b> <code>/api/job</code></summary>
+
+| Method | Path | Access |
+|---|---|---|
+| GET | `/all?title=&location=` | Public |
+| GET | `/:jobId` | Public |
+| POST | `/new` | Recruiter |
+| PUT | `/:jobId` | Recruiter who posted it |
+| POST | `/company/new` | Recruiter |
+| GET | `/company/all` | Recruiter |
+| GET | `/company/:companyId` | Public |
+| DELETE | `/company/:companyId` | Recruiter who owns it |
+| GET | `/application/:jobId` | Recruiter who posted it |
+| PUT | `/application/update/:applicationId` | Recruiter who posted it |
+
+</details>
+
+<details>
+<summary><b>Utils</b> <code>/api/utils</code></summary>
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/upload` | Used by the other services |
+| POST | `/career` | Public |
+| POST | `/resume-analyser` | Public |
+
+</details>
+
+## Roadmap
+
+- [x] Authentication and password reset
+- [x] Profiles, companies, jobs and applications
+- [x] AI resume check and career guide
+- [x] Web app
+- [ ] Paid plan that shows a job seeker's applications first
+- [ ] Rate limits on the AI tools
+- [ ] Deployment
