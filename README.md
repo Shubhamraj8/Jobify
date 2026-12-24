@@ -36,6 +36,15 @@ The following backend components are currently implemented and functional:
 - ✅ **Caching:** Integrated with **Redis** for session management.
 - ✅ **Schemas:** Initial database tables (Users, Skills) created.
 
+### 👤 **User Service** (`services/user`)
+- ✅ **Profiles:** View and update profile, profile picture, resume and skills.
+- ✅ **Applications:** Job seekers can apply for jobs and track their applications.
+
+### 💼 **Job Service** (`services/job`)
+- ✅ **Companies:** Recruiters can create (up to 3), view and delete companies.
+- ✅ **Jobs:** Post, update, close and search jobs by title and location.
+- ✅ **Applications:** Recruiters can review applications and update their status, which emails the applicant via Kafka.
+
 ### 🛠 **Utils Service** (`services/utils`)
 - ✅ **Shared Utilities:** Common helper endpoints.
 - ✅ **Async Processing:** **Kafka Consumer** for background tasks (e.g., email notifications).
@@ -48,8 +57,6 @@ The following backend components are currently implemented and functional:
 
 Below is the roadmap for upcoming features:
 
-- [ ] 👤 **User Service:** Comprehensive profile management (Education, Experience, Portfolios).
-- [ ] 💼 **Job Service:** Job posting, searching, application tracking, and management.
 - [ ] 🖥 **Frontend Application:** Modern, responsive web interface (React/Next.js).
 - [ ] 🔔 **Real-time Notifications:** WebSockets for application updates and messages.
 - [ ] 🔍 **Search & Match:** Advanced filtering and AI-driven candidate matching.
@@ -78,7 +85,8 @@ Jobify/
 ├── frontend/           # 🔜 (Coming Soon) Frontend application
 ├── services/
 │   ├── auth/           # 🔐 Authentication & Database handling
-│   ├── user/           # 👤 (Placeholder) User profile management
+│   ├── user/           # 👤 User profiles & job applications
+│   ├── job/            # 💼 Companies, jobs & application review
 │   └── utils/          # 🛠 Utility service (Email, Uploads, etc.)
 ```
 
