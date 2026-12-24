@@ -50,6 +50,7 @@ The following backend components are currently implemented and functional:
 - ✅ **Async Processing:** **Kafka Consumer** for background tasks (e.g., email notifications).
 - ✅ **Media Helper:** Integrated **Cloudinary** for image/resume uploads.
 - ✅ **Email:** Configured **Nodemailer** for transactional emails.
+- ✅ **AI:** Career guide and resume analyser (ATS score) with **Google Gemini**.
 
 ---
 

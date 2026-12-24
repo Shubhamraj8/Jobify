@@ -1,6 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import routes from './routes.js';
+import aiRoutes from './ai.js';
 import cors from 'cors';
 import { v2 as cloudinary } from 'cloudinary';
 import { startSendMailConsumer } from "./consumer.js";
@@ -21,6 +22,7 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 app.use("/api/utils", routes);
+app.use("/api/utils", aiRoutes);
 
 app.listen(process.env.PORT, () => {
     console.log(`Utils Service is running on port http://localhost:${process.env.PORT}`);
