@@ -185,7 +185,7 @@ export const getAllActiveJobs = TryCatch(async (req, res) => {
     const location = `%${req.query.location ?? ""}%`;
 
     const jobs = await sql`
-    SELECT j.*, c.name AS company_name, c.logo AS company_logo
+    SELECT j.*, c.name AS company_name, c.logo AS company_logo, c.description AS company_description
     FROM jobs j JOIN companies c ON j.company_id = c.company_id
     WHERE j.is_active AND j.title ILIKE ${title} AND COALESCE(j.location, '') ILIKE ${location}
     ORDER BY j.created_at DESC
@@ -196,7 +196,7 @@ export const getAllActiveJobs = TryCatch(async (req, res) => {
 
 export const getSingleJob = TryCatch(async (req, res) => {
     const [job] = await sql`
-    SELECT j.*, c.name AS company_name, c.logo AS company_logo
+    SELECT j.*, c.name AS company_name, c.logo AS company_logo, c.description AS company_description
     FROM jobs j JOIN companies c ON j.company_id = c.company_id
     WHERE j.job_id = ${req.params.jobId}
     `;

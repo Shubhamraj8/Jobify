@@ -11,7 +11,10 @@ const MAX_PDF_BASE64_LENGTH = 7_000_000; // about 5MB of PDF
 
 const askGemini = async (contents: ContentListUnion, res: Response) => {
     try {
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+        const ai = new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY,
+            httpOptions: { retryOptions: { attempts: 3 } }, // Gemini is often briefly overloaded
+        });
         const response = await ai.models.generateContent({
             model: MODEL,
             contents,
