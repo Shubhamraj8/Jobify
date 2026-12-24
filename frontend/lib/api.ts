@@ -6,6 +6,7 @@ export const AUTH = `${process.env.NEXT_PUBLIC_AUTH_SERVICE || "http://localhost
 export const UTILS = `${process.env.NEXT_PUBLIC_UTILS_SERVICE || "http://localhost:5001"}/api/utils`;
 export const USER = `${process.env.NEXT_PUBLIC_USER_SERVICE || "http://localhost:5002"}/api/user`;
 export const JOB = `${process.env.NEXT_PUBLIC_JOB_SERVICE || "http://localhost:5003"}/api/job`;
+export const PAYMENT = `${process.env.NEXT_PUBLIC_PAYMENT_SERVICE || "http://localhost:5004"}/api/payment`;
 
 export const api = async <T = { message: string }>(url: string, method = "GET", body?: object): Promise<T> => {
   const token = localStorage.getItem("token");

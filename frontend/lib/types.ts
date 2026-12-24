@@ -58,6 +58,8 @@ export interface Application {
   job_location?: string | null;
 }
 
+export const isSubscribed = (user: User) => !!user.subscription && new Date(user.subscription) > new Date();
+
 export const formatSalary = (salary?: string | null) =>
   salary == null
     ? "Salary not disclosed"

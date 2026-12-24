@@ -2,7 +2,7 @@
 
 A job portal for job seekers and recruiters, built with microservices. Search roles, apply with one saved resume, and get an email when a recruiter updates your application.
 
-**Next.js · Node.js · TypeScript · PostgreSQL · Kafka · Redis · Gemini**
+**Next.js · Node.js · TypeScript · PostgreSQL · Kafka · Redis · Gemini · Razorpay**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
@@ -38,6 +38,12 @@ Add up to three companies, then post, edit and close jobs. Every applicant is li
 
 ![Applicants table with status filters](docs/screenshots/applicants.png)
 
+### Priority plan
+
+Job seekers can pay ₹119 through Razorpay to have their applications listed first for 30 days, with a Priority label. It is a one-time payment and doesn't renew by itself.
+
+![Priority plan page](docs/screenshots/subscribe.png)
+
 ### On your phone
 
 <img alt="Job search on a phone" src="docs/screenshots/mobile.png" width="280">
@@ -53,10 +59,12 @@ flowchart LR
     Web[Next.js web app] --> Auth[auth]
     Web --> User[user]
     Web --> Job[job]
+    Web --> Payment[payment]
     Web --> Utils[utils]
 
-    Auth & User & Job --> DB[(PostgreSQL)]
+    Auth & User & Job & Payment --> DB[(PostgreSQL)]
     Auth --> Redis[(Redis)]
+    Payment --> Razorpay
     Auth & User & Job -- file uploads --> Utils
     Auth & Job -- send-mail topic --> Kafka[[Kafka]]
     Kafka --> Utils
@@ -74,6 +82,7 @@ Emails are sent through Kafka, so a slow mail server never holds up a request.
 | `services/utils` | 5001 | File uploads, email sending, AI tools |
 | `services/user` | 5002 | Profiles, skills, job applications |
 | `services/job` | 5003 | Companies, jobs, applicant review |
+| `services/payment` | 5004 | Priority plan payments |
 
 ### Tech stack
 
@@ -83,11 +92,11 @@ Emails are sent through Kafka, so a slow mail server never holds up a request.
 | Backend | Node.js, Express 5, TypeScript |
 | Data | PostgreSQL (Neon), Redis |
 | Messaging | Apache Kafka |
-| External services | Cloudinary, Google Gemini, Gmail SMTP |
+| External services | Cloudinary, Google Gemini, Gmail SMTP, Razorpay |
 
 ## Getting started
 
-You need Node.js 20.9 or newer, Docker (for Kafka), and accounts for Neon, a Redis host such as Upstash, Cloudinary, Gmail and Google AI Studio.
+You need Node.js 20.9 or newer, Docker (for Kafka), and accounts for Neon, a Redis host such as Upstash, Cloudinary, Gmail, Google AI Studio and Razorpay.
 
 **1. Clone the repo**
 
@@ -104,7 +113,7 @@ docker run -d --name kafka -p 9092:9092 apache/kafka:latest
 
 **3. Start the services**
 
-Do this for `auth`, `utils`, `job` and `user`, each in its own terminal. Start `auth` first, because it creates the users table.
+Do this for `auth`, `utils`, `job`, `user` and `payment`, each in its own terminal. Start `auth` first, because it creates the users table.
 
 ```bash
 cd services/auth
@@ -132,8 +141,8 @@ Each service has a `.env.example` to copy. Names are case-sensitive.
 | Variable | Used by | Value |
 |---|---|---|
 | `PORT` | all services | See the port table above |
-| `DB_URL` | auth, user, job | Neon connection string, the same in all three |
-| `JWT_SEC` | auth, user, job | Any long random string, the same in all three |
+| `DB_URL` | auth, user, job, payment | Neon connection string, the same in all four |
+| `JWT_SEC` | auth, user, job, payment | Any long random string, the same in all four |
 | `UPLOAD_SERVICE` | auth, user, job | `http://localhost:5001` |
 | `Kafka_Broker` | auth, job, utils | `localhost:9092` |
 | `Redis_url` | auth | Must start with `redis://` or `rediss://` |
@@ -141,6 +150,7 @@ Each service has a `.env.example` to copy. Names are case-sensitive.
 | `CLOUD_NAME`, `API_KEY`, `API_SECRET` | utils | From the Cloudinary dashboard |
 | `SMTP_User`, `SMTP_Password` | utils | Gmail address and an [app password](https://myaccount.google.com/apppasswords) |
 | `GEMINI_API_KEY` | utils | From [Google AI Studio](https://aistudio.google.com/apikey) |
+| `Razorpay_Key`, `Razorpay_Secret` | payment | Razorpay dashboard, under Account & Settings > API Keys. Use Test Mode keys while developing |
 
 The web app needs no configuration when the services use the ports above.
 
@@ -197,6 +207,17 @@ Send the token from sign-in as `Authorization: Bearer <token>`.
 </details>
 
 <details>
+<summary><b>Payment</b> <code>/api/payment</code></summary>
+
+| Method | Path | Access |
+|---|---|---|
+| GET | `/plan` | Public |
+| POST | `/checkout` | Job seeker |
+| POST | `/verify` | Job seeker |
+
+</details>
+
+<details>
 <summary><b>Utils</b> <code>/api/utils</code></summary>
 
 | Method | Path | Access |
@@ -213,6 +234,6 @@ Send the token from sign-in as `Authorization: Bearer <token>`.
 - [x] Profiles, companies, jobs and applications
 - [x] AI resume check and career guide
 - [x] Web app
-- [ ] Paid plan that shows a job seeker's applications first
+- [x] Paid plan that shows a job seeker's applications first
 - [ ] Rate limits on the AI tools
 - [ ] Deployment

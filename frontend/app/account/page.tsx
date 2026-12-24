@@ -7,7 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import Companies from "@/components/Companies";
 import { Avatar, Dialog, Field, Form, Loading, Notice, Section, Status, useAction } from "@/components/ui";
 import { api, USER } from "@/lib/api";
-import { formatDate, formatSalary } from "@/lib/types";
+import { formatDate, formatSalary, isSubscribed } from "@/lib/types";
 
 const Upload = ({ label, path, accept }: { label: string; path: string; accept: string }) => {
   const { refresh } = useAuth();
@@ -94,6 +94,14 @@ export default function AccountPage() {
                   </li>
                 ))}
               </ul>
+            )}
+          </Section>
+
+          <Section title="Priority plan" hint="Recruiters see your applications first.">
+            {isSubscribed(user) ? (
+              <p className="text-lg"><span className="font-semibold text-accent">Active</span> until {formatDate(user.subscription!)}</p>
+            ) : (
+              <Link href="/subscribe" className="btn">See the plan</Link>
             )}
           </Section>
 
